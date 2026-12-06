@@ -1,0 +1,70 @@
+
+mkdir -p ~/ud2 && cd ~/ud2
+export AWS_REGION=us-east-1
+P=cloudgaming
+
+#-----------------------------------------------------------------------
+
+TOPIC_ARN=$(aws sns create-topic --name ${P}-sesiones \
+  --tags Key=Proyecto,Value=CloudGaming Key=Equipo,Value=Equipo4 Key=Unidad,Value=UD2 \
+  --query TopicArn --output text)
+echo $TOPIC_ARN
+
+#-----------------------------------------------------------------------
+
+for Q in facturacion incidencias; do
+  aws sqs create-queue --queue-name ${P}-${Q}-dlq \
+    --attributes MessageRetentionPeriod=1209600 \
+    --tags Proyecto=CloudGaming,Equipo=Equipo4,Unidad=UD2
+done
+
+DLQ_FACT_ARN=$(aws sqs get-queue-attributes --queue-url $(aws sqs get-queue-url --queue-name ${P}-facturacion-dlq --query QueueUrl --output text) --attribute-names QueueArn --query Attributes.QueueArn --output text)
+DLQ_INC_ARN=$(aws sqs get-queue-attributes --queue-url $(aws sqs get-queue-url --queue-name ${P}-incidencias-dlq --query QueueUrl --output text) --attribute-names QueueArn --query Attributes.QueueArn --output text)
+echo $DLQ_FACT_ARN; echo $DLQ_INC_ARN
+
+#-----------------------------------------------------------------------
+
+for Q in facturacion incidencias; do
+  [ "$Q" = facturacion ] && DLQ=$DLQ_FACT_ARN || DLQ=$DLQ_INC_ARN
+  cat > attrs-${Q}.json <<EOF
+{
+  "VisibilityTimeout": "30",
+  "MessageRetentionPeriod": "345600",
+  "ReceiveMessageWaitTimeSeconds": "20",
+  "RedrivePolicy": "{\"deadLetterTargetArn\":\"$DLQ\",\"maxReceiveCount\":\"3\"}"
+}
+EOF
+  aws sqs create-queue --queue-name ${P}-${Q} \
+    --attributes file://attrs-${Q}.json \
+    --tags Proyecto=CloudGaming,Equipo=Equipo4,Unidad=UD2
+done
+
+#-----------------------------------------------------------------------
+
+cat > ~/ud2/variables.sh <<EOF
+export AWS_REGION=us-east-1
+export P=cloudgaming
+export TOPIC_ARN=$TOPIC_ARN
+export Q_FACT_URL=$(aws sqs get-queue-url --queue-name ${P}-facturacion --query QueueUrl --output text)
+export Q_INC_URL=$(aws sqs get-queue-url --queue-name ${P}-incidencias --query QueueUrl --output text)
+export DLQ_FACT_ARN=$DLQ_FACT_ARN
+export DLQ_INC_ARN=$DLQ_INC_ARN
+EOF
+cat ~/ud2/variables.sh
+
+#-----------------------------------------------------------------------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
