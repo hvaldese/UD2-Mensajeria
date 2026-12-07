@@ -14,7 +14,11 @@ if grep -qx "$EID" $REG; then
   echo "[$Q] $EID ya estaba procesado -> duplicado, se elimina sin volver a procesarlo"
 else
   if [ "$Q" = facturacion ]; then
-    MIN=$(( ($(echo "$BODY" | jq .duration)+59)/60 ))
+    DUR=$(echo "$BODY" | jq -r .duration | tr -dc '0-9')
+    if ! [[ "$DUR" =~ ^[0-9]+$ ]]; then
+      echo "[$Q] ERROR al procesar $EID: duration='$DUR' no es un número de segundos -> NO se elimina"; exit 1
+    fi
+    MIN=$(( (DUR+59)/60 ))
     echo "[$Q] Procesado: $MIN min x 0,10 €/min = $(awk "BEGIN{printf \"%.2f\", $MIN*0.10}") €"
   else
     echo "[$Q] Procesado: incidencia $(echo "$BODY" | jq -r .errorCode) registrada para $(echo "$BODY" | jq -r .sessionId)"
