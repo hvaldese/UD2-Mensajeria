@@ -1,0 +1,9 @@
+{
+    "eventId":"evt-1002",
+    "eventType":"session.finished",
+    "sessionId":"SES-1874",
+    "userId":"USR-501",
+    "duration":3642,
+    "region":"us-east-1",
+    "timestamp":"2026-12-07T11:00:42Z"
+}

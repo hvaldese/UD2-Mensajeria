@@ -1,0 +1,9 @@
+{
+    "eventId":"evt-1001",
+    "eventType":"session.started",
+    "sessionId":"SES-1874",
+    "userId":"USR-501",
+    "game":"GAME-042",
+    "region":"us-east-1",
+    "timestamp":"2026-12-07T10:00:00Z"
+}

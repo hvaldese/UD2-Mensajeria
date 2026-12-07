@@ -1,0 +1,9 @@
+{
+    "eventId":"evt-1003",
+    "eventType":"session.failed",
+    "sessionId":"SES-1875",
+    "userId":"USR-502",
+    "errorCode":"GPU_NODE_TIMEOUT",
+    "region":"us-east-1",
+    "timestamp":"2026-12-07T11:05:10Z"
+}
