@@ -1,0 +1,24 @@
+#!/bin/bash
+# uso: ./consumidor.sh <facturacion|incidencias> [--no-borrar]
+source ~/ud2/variables.sh
+Q=$1; URL=$(aws sqs get-queue-url --queue-name ${P}-$Q --query QueueUrl --output text)
+REG=~/ud2/procesados-$Q.txt; touch $REG
+R=$(aws sqs receive-message --queue-url $URL --max-number-of-messages 1 --wait-time-seconds 5 \
+     --message-attribute-names All --attribute-names ApproximateReceiveCount)
+if [ -z "$R" ]; then echo "[$Q] No hay mensajes visibles"; exit 0; fi
+BODY=$(echo "$R" | jq -r '.Messages[0].Body'); RH=$(echo "$R" | jq -r '.Messages[0].ReceiptHandle')
+EID=$(echo "$BODY" | jq -r .eventId); N=$(echo "$R" | jq -r '.Messages[0].Attributes.ApproximateReceiveCount')
+echo "[$Q] Recibido $EID (recepción nº $N): $BODY"
+if [ "$2" = "--no-borrar" ]; then echo "[$Q] El consumidor NO elimina el mensaje (simulación de fallo)"; exit 0; fi
+if grep -qx "$EID" $REG; then
+  echo "[$Q] $EID ya estaba procesado -> duplicado, se elimina sin volver a procesarlo"
+else
+  if [ "$Q" = facturacion ]; then
+    MIN=$(( ($(echo "$BODY" | jq .duration)+59)/60 ))
+    echo "[$Q] Procesado: $MIN min x 0,10 €/min = $(awk "BEGIN{printf \"%.2f\", $MIN*0.10}") €"
+  else
+    echo "[$Q] Procesado: incidencia $(echo "$BODY" | jq -r .errorCode) registrada para $(echo "$BODY" | jq -r .sessionId)"
+  fi
+  echo "$EID" >> $REG
+fi
+aws sqs delete-message --queue-url $URL --receipt-handle "$RH" && echo "[$Q] Mensaje eliminado de la cola"
